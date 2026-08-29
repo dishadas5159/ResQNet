@@ -1,0 +1,2824 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>ResQNet - Ambulance Dashboard</title>
+
+    <!-- Leaflet -->
+    <link
+        rel="stylesheet"
+        href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    >
+
+    <style>
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, Helvetica, sans-serif;
+            background: #0f172a;
+            color: white;
+        }
+
+        /* =====================================================
+           HEADER
+        ===================================================== */
+
+        header {
+            background: #1e293b;
+            padding: 18px 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #334155;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 24px;
+        }
+
+        .status {
+            padding: 9px 16px;
+            border-radius: 25px;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        .connected {
+            background: #166534;
+        }
+
+        .disconnected {
+            background: #991b1b;
+        }
+
+        /* =====================================================
+           MAIN
+        ===================================================== */
+
+        .container {
+            width: 100%;
+            max-width: 1500px;
+            margin: auto;
+            padding: 20px;
+        }
+
+        /* =====================================================
+           DASHBOARD CARDS
+        ===================================================== */
+
+        .cards {
+            display: grid;
+            grid-template-columns:
+                repeat(auto-fit, minmax(180px, 1fr));
+
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .card {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 14px;
+            padding: 18px;
+        }
+
+        .card-title {
+            color: #94a3b8;
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+
+        .card-value {
+            font-size: 22px;
+            font-weight: bold;
+        }
+
+        /* =====================================================
+           MAIN GRID
+        ===================================================== */
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+            align-items: start;
+        }
+
+        .left-column {
+            min-width: 0;
+        }
+
+        .right-column {
+            min-width: 0;
+        }
+
+        /* =====================================================
+           PANELS
+        ===================================================== */
+
+        .panel {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .panel h2 {
+            margin-top: 0;
+            margin-bottom: 18px;
+        }
+
+        /* =====================================================
+           ROUTE PANEL
+        ===================================================== */
+
+        .route-panel label {
+            display: block;
+            color: #cbd5e1;
+            margin-bottom: 8px;
+        }
+
+        .route-panel select {
+            width: 100%;
+            padding: 13px;
+            border-radius: 8px;
+            border: 1px solid #475569;
+            background: #0f172a;
+            color: white;
+            font-size: 16px;
+            margin-bottom: 12px;
+        }
+
+        .button {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 9px;
+            color: white;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-bottom: 10px;
+            transition: 0.2s;
+        }
+
+        .button:hover {
+            transform: translateY(-1px);
+            opacity: 0.92;
+        }
+
+        .route-button {
+            background: #16a34a;
+        }
+
+        .traffic-button {
+            background: #f97316;
+        }
+
+        .emergency-button {
+            background: #dc2626;
+        }
+
+        .ai-button {
+            background: #2563eb;
+        }
+
+        .route-status {
+            background: #0f172a;
+            padding: 12px;
+            border-radius: 8px;
+            text-align: center;
+            margin-top: 8px;
+            margin-bottom: 15px;
+            color: #cbd5e1;
+        }
+
+        .route-info {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .route-info-box {
+            background: #0f172a;
+            padding: 16px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .route-info-box strong {
+            display: block;
+            color: #94a3b8;
+            margin-bottom: 7px;
+        }
+
+        .route-info-box span {
+            font-size: 21px;
+            font-weight: bold;
+        }
+
+        /* =====================================================
+           MAP
+        ===================================================== */
+
+        #map {
+            width: 100%;
+            height: 600px;
+            border-radius: 15px;
+            border: 2px solid #334155;
+            overflow: hidden;
+        }
+
+        /* =====================================================
+           TRAFFIC LEGEND
+        ===================================================== */
+
+        .traffic-legend {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            margin-top: 15px;
+        }
+
+        .legend-item {
+            background: #0f172a;
+            padding: 9px;
+            border-radius: 7px;
+            text-align: center;
+            font-size: 13px;
+        }
+
+        .dot {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 5px;
+        }
+
+        .green {
+            background: green;
+        }
+
+        .yellow {
+            background: yellow;
+        }
+
+        .orange {
+            background: orange;
+        }
+
+        .red {
+            background: red;
+        }
+
+        /* =====================================================
+           AI ASSISTANT
+        ===================================================== */
+
+        .ai-panel {
+            background:
+                linear-gradient(
+                    145deg,
+                    #1d4ed8,
+                    #2563eb,
+                    #1e40af
+                );
+
+            border-radius: 18px;
+            padding: 20px;
+            border: 1px solid #60a5fa;
+
+            box-shadow:
+                0 10px 35px rgba(37, 99, 235, 0.35);
+
+            margin-bottom: 20px;
+        }
+
+        .ai-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 15px;
+        }
+
+        .ai-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: white;
+            color: #2563eb;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 25px;
+        }
+
+        .ai-header h2 {
+            margin: 0;
+            font-size: 20px;
+        }
+
+        .ai-header p {
+            margin: 4px 0 0;
+            font-size: 13px;
+            color: #dbeafe;
+        }
+
+        .ai-chat {
+            height: 280px;
+            background: rgba(15, 23, 42, 0.75);
+            border-radius: 12px;
+            padding: 14px;
+            overflow-y: auto;
+            margin-bottom: 12px;
+        }
+
+        .message {
+            padding: 10px 12px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            line-height: 1.45;
+            font-size: 14px;
+        }
+
+        .ai-message {
+            background: #dbeafe;
+            color: #172554;
+            margin-right: 20px;
+        }
+
+        .user-message {
+            background: #1e40af;
+            color: white;
+            margin-left: 20px;
+            text-align: right;
+        }
+
+        .ai-input-area {
+            display: flex;
+            gap: 8px;
+        }
+
+        .ai-input {
+            flex: 1;
+            padding: 13px;
+            border: none;
+            border-radius: 9px;
+            outline: none;
+            background: white;
+            color: #111827;
+            font-size: 14px;
+        }
+
+        .ai-send {
+            width: 90px;
+            border: none;
+            border-radius: 9px;
+            background: white;
+            color: #1d4ed8;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .ai-send:hover {
+            background: #dbeafe;
+        }
+
+        .ai-suggestions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 7px;
+            margin-top: 10px;
+        }
+
+        .suggestion {
+            border: 1px solid #93c5fd;
+            background: rgba(255,255,255,0.1);
+            color: white;
+            padding: 7px 10px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .suggestion:hover {
+            background: rgba(255,255,255,0.2);
+        }
+
+        /* =====================================================
+           EMERGENCY PANEL
+        ===================================================== */
+
+        .emergency-panel {
+            border: 1px solid #ef4444;
+        }
+
+        .emergency-active {
+            background: #7f1d1d !important;
+        }
+
+        .emergency-indicator {
+            padding: 12px;
+            border-radius: 8px;
+            background: #0f172a;
+            text-align: center;
+            margin-bottom: 12px;
+            font-weight: bold;
+        }
+
+        /* =====================================================
+           HOSPITAL INFORMATION
+        ===================================================== */
+
+        .hospital-info {
+            background: #0f172a;
+            border-radius: 10px;
+            padding: 14px;
+            margin-top: 12px;
+            color: #cbd5e1;
+            font-size: 14px;
+        }
+
+        /* =====================================================
+           MOBILE
+        ===================================================== */
+
+        @media (max-width: 950px) {
+
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .right-column {
+                width: 100%;
+            }
+
+        }
+
+        @media (max-width: 650px) {
+
+            header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 10px;
+            }
+
+            .route-info {
+                grid-template-columns: 1fr;
+            }
+
+            .traffic-legend {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            #map {
+                height: 450px;
+            }
+
+        }
+
+    </style>
+
+</head>
+
+
+<body>
+
+
+<!-- =====================================================
+     HEADER
+===================================================== -->
+
+<header>
+
+    <h1>
+        🚑 ResQNet Emergency Dashboard
+    </h1>
+
+    <div
+        id="backendStatus"
+        class="status disconnected"
+    >
+        🔴 Backend Disconnected
+    </div>
+
+</header>
+
+
+<div class="container">
+
+
+    <!-- =================================================
+         DASHBOARD CARDS
+    ================================================= -->
+
+    <div class="cards">
+
+
+        <div class="card">
+
+            <div class="card-title">
+                Ambulance ID
+            </div>
+
+            <div
+                id="ambulanceId"
+                class="card-value"
+            >
+                ---
+            </div>
+
+        </div>
+
+
+        <div class="card">
+
+            <div class="card-title">
+                Speed
+            </div>
+
+            <div
+                id="speed"
+                class="card-value"
+            >
+                0 km/h
+            </div>
+
+        </div>
+
+
+        <div class="card">
+
+            <div class="card-title">
+                Emergency Status
+            </div>
+
+            <div
+                id="emergency"
+                class="card-value"
+            >
+                🟢 NORMAL
+            </div>
+
+        </div>
+
+
+        <div class="card">
+
+            <div class="card-title">
+                Latitude
+            </div>
+
+            <div
+                id="latitude"
+                class="card-value"
+            >
+                ---
+            </div>
+
+        </div>
+
+
+        <div class="card">
+
+            <div class="card-title">
+                Longitude
+            </div>
+
+            <div
+                id="longitude"
+                class="card-value"
+            >
+                ---
+            </div>
+
+        </div>
+
+
+    </div>
+
+
+    <!-- =================================================
+         TWO COLUMN DASHBOARD
+    ================================================= -->
+
+    <div class="dashboard-grid">
+
+
+        <!-- =================================================
+             LEFT COLUMN
+        ================================================= -->
+
+        <div class="left-column">
+
+
+            <!-- =============================================
+                 ROUTE OPTIMIZATION
+            ============================================== -->
+
+            <div class="panel route-panel">
+
+                <h2>
+                    🧭 Emergency Route Optimization
+                </h2>
+
+
+                <label for="hospitalSelect">
+                    🏥 Select Receiving Hospital
+                </label>
+
+
+                <select id="hospitalSelect">
+
+                    <option value="">
+                        Loading hospitals...
+                    </option>
+
+                </select>
+
+
+                <button
+                    class="button route-button"
+                    onclick="calculateRoute()"
+                >
+                    🧭 Calculate Best Route
+                </button>
+
+
+                <button
+                    class="button traffic-button"
+                    onclick="checkTrafficAndReroute()"
+                >
+                    🔄 Check Traffic & Reroute
+                </button>
+
+
+                <div
+                    id="routeStatus"
+                    class="route-status"
+                >
+                    🟢 Ready for route calculation
+                </div>
+
+
+                <div class="route-info">
+
+
+                    <div class="route-info-box">
+
+                        <strong>
+                            📏 Distance
+                        </strong>
+
+                        <span id="routeDistance">
+                            ---
+                        </span>
+
+                    </div>
+
+
+                    <div class="route-info-box">
+
+                        <strong>
+                            ⏱️ Estimated Time
+                        </strong>
+
+                        <span id="routeETA">
+                            ---
+                        </span>
+
+                    </div>
+
+
+                </div>
+
+
+            </div>
+
+
+            <!-- =============================================
+                 EMERGENCY MODE
+            ============================================== -->
+
+            <div class="panel emergency-panel">
+
+                <h2>
+                    🚨 Emergency Control
+                </h2>
+
+
+                <div
+                    id="emergencyIndicator"
+                    class="emergency-indicator"
+                >
+                    🟢 Emergency Mode: OFF
+                </div>
+
+
+                <button
+                    id="emergencyButton"
+                    class="button emergency-button"
+                    onclick="toggleEmergency()"
+                >
+                    🚨 ACTIVATE EMERGENCY MODE
+                </button>
+
+
+            </div>
+
+
+            <!-- =============================================
+                 MAP
+            ============================================== -->
+
+            <div class="panel">
+
+                <h2>
+                    🗺️ Live Emergency Map
+                </h2>
+
+
+                <div id="map"></div>
+
+
+                <div class="traffic-legend">
+
+                    <div class="legend-item">
+                        <span class="dot green"></span>
+                        LOW
+                    </div>
+
+                    <div class="legend-item">
+                        <span class="dot yellow"></span>
+                        MEDIUM
+                    </div>
+
+                    <div class="legend-item">
+                        <span class="dot orange"></span>
+                        HIGH
+                    </div>
+
+                    <div class="legend-item">
+                        <span class="dot red"></span>
+                        CRITICAL
+                    </div>
+
+                </div>
+
+            </div>
+
+
+        </div>
+
+
+        <!-- =================================================
+             RIGHT COLUMN
+        ================================================= -->
+
+        <div class="right-column">
+
+
+            <!-- =============================================
+                 BLUE AI DIALOG BOX
+            ============================================== -->
+
+            <div class="ai-panel">
+
+
+                <div class="ai-header">
+
+                    <div class="ai-icon">
+                        🤖
+                    </div>
+
+                    <div>
+
+                        <h2>
+                            ResQNet AI Assistant
+                        </h2>
+
+                        <p>
+                            AI-powered emergency decision support
+                        </p>
+
+                    </div>
+
+                </div>
+
+
+                <!-- CHAT AREA -->
+
+                <div
+                    id="aiChat"
+                    class="ai-chat"
+                >
+
+                    <div class="message ai-message">
+
+                        🤖 <strong>ResQNet AI:</strong><br>
+
+                        Hello! I am your emergency response
+                        assistant. I can help analyze ambulance
+                        location, traffic conditions, hospitals
+                        and route decisions.
+
+                    </div>
+
+                </div>
+
+
+                <!-- INPUT -->
+
+                <div class="ai-input-area">
+
+                    <input
+                        id="aiInput"
+                        class="ai-input"
+                        type="text"
+                        placeholder="Ask ResQNet AI..."
+                        onkeydown="handleAIKey(event)"
+                    >
+
+                    <button
+                        class="ai-send"
+                        onclick="sendAIMessage()"
+                    >
+                        Send
+                    </button>
+
+                </div>
+
+
+                <!-- SUGGESTIONS -->
+
+                <div class="ai-suggestions">
+
+                    <button
+                        class="suggestion"
+                        onclick="askSuggestion('What is the current ambulance status?')"
+                    >
+                        🚑 Ambulance status
+                    </button>
+
+                    <button
+                        class="suggestion"
+                        onclick="askSuggestion('Is there heavy traffic?')"
+                    >
+                        🚦 Traffic
+                    </button>
+
+                    <button
+                        class="suggestion"
+                        onclick="askSuggestion('Which hospital should receive the ambulance?')"
+                    >
+                        🏥 Hospital
+                    </button>
+
+                    <button
+                        class="suggestion"
+                        onclick="askSuggestion('Should we reroute the ambulance?')"
+                    >
+                        🧭 Reroute
+                    </button>
+
+                </div>
+
+
+            </div>
+
+
+            <!-- =============================================
+                 HOSPITAL INFORMATION
+            ============================================== -->
+
+            <div class="panel">
+
+                <h2>
+                    🏥 Hospital Information
+                </h2>
+
+
+                <div
+                    id="hospitalInfo"
+                    class="hospital-info"
+                >
+                    Select a hospital to view information.
+                </div>
+
+            </div>
+
+
+            <!-- =============================================
+                 SYSTEM INFORMATION
+            ============================================== -->
+
+            <div class="panel">
+
+                <h2>
+                    📡 System Status
+                </h2>
+
+
+                <div class="hospital-info">
+
+                    <p>
+                        🚑 Ambulance Tracking:
+                        <strong id="trackingStatus">
+                            Active
+                        </strong>
+                    </p>
+
+                    <p>
+                        🚦 Traffic Monitoring:
+                        <strong>
+                            Active
+                        </strong>
+                    </p>
+
+                    <p>
+                        🗺️ Map Service:
+                        <strong>
+                            OpenStreetMap
+                        </strong>
+                    </p>
+
+                    <p>
+                        🤖 AI Assistant:
+                        <strong>
+                            Ready
+                        </strong>
+                    </p>
+
+                </div>
+
+            </div>
+
+
+        </div>
+
+
+    </div>
+
+
+</div>
+
+
+<!-- =====================================================
+     LEAFLET JS
+===================================================== -->
+
+<script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+></script>
+
+
+<script>
+
+    /* =====================================================
+       API CONFIGURATION
+    ===================================================== */
+
+    const API_BASE =
+        "http://127.0.0.1:8000";
+
+
+    const API_URL =
+        API_BASE +
+        "/api/ambulance/location";
+
+
+    const HOSPITAL_API =
+        API_BASE +
+        "/api/hospitals";
+
+
+    const ROUTE_API =
+        API_BASE +
+        "/api/route";
+
+
+    const TRAFFIC_API =
+        API_BASE +
+        "/api/traffic";
+
+
+    const EMERGENCY_API =
+        API_BASE +
+        "/api/emergency";
+
+
+    const AI_API =
+        API_BASE +
+        "/api/ai/chat";
+
+
+    /* =====================================================
+       MAP
+    ===================================================== */
+
+    const map =
+        L.map("map").setView(
+            [22.5726, 88.3639],
+            13
+        );
+
+
+    L.tileLayer(
+        "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+        {
+            maxZoom: 19,
+
+            attribution:
+                "&copy; OpenStreetMap contributors"
+        }
+    ).addTo(map);
+
+
+    /* =====================================================
+       GLOBAL VARIABLES
+    ===================================================== */
+
+    let ambulanceMarker = null;
+
+    let routeLine = null;
+
+    let hospitalMarkers = [];
+
+    let trafficMarkers = {};
+
+    let emergencyActive = false;
+
+
+    /* =====================================================
+       AMBULANCE ICON
+    ===================================================== */
+
+    const ambulanceIcon =
+        L.divIcon({
+
+            className: "",
+
+            html: `
+                <div
+                    style="
+                        font-size:32px;
+                        text-align:center;
+                    "
+                >
+                    🚑
+                </div>
+            `,
+
+            iconSize: [40, 40],
+
+            iconAnchor: [20, 20]
+
+        });
+
+
+    /* =====================================================
+       ROUTE STATUS
+    ===================================================== */
+
+    function setRouteStatus(message) {
+
+        const element =
+            document.getElementById(
+                "routeStatus"
+            );
+
+        if (element) {
+
+            element.innerText =
+                message;
+
+        }
+
+    }
+
+
+    /* =====================================================
+       LOAD HOSPITALS
+    ===================================================== */
+
+    async function loadHospitals() {
+
+        try {
+
+            const response =
+                await fetch(
+                    HOSPITAL_API
+                );
+
+
+            if (!response.ok) {
+
+                throw new Error(
+                    "Hospital API returned " +
+                    response.status
+                );
+
+            }
+
+
+            const data =
+                await response.json();
+
+
+            const select =
+                document.getElementById(
+                    "hospitalSelect"
+                );
+
+
+            select.innerHTML = "";
+
+
+            if (
+                !data.hospitals ||
+                data.hospitals.length === 0
+            ) {
+
+                select.innerHTML = `
+                    <option value="">
+                        No hospitals available
+                    </option>
+                `;
+
+                return;
+
+            }
+
+
+            data.hospitals.forEach(
+                hospital => {
+
+
+                    const option =
+                        document.createElement(
+                            "option"
+                        );
+
+
+                    option.value =
+                        hospital.id;
+
+
+                    option.textContent =
+                        hospital.name;
+
+
+                    select.appendChild(
+                        option
+                    );
+
+
+                    const marker =
+                        L.marker([
+                            Number(hospital.lat),
+                            Number(hospital.lng)
+                        ])
+                        .addTo(map);
+
+
+                    marker.bindPopup(`
+
+                        <div>
+
+                            <h3>
+                                🏥
+                                ${hospital.name}
+                            </h3>
+
+                            <p>
+                                <strong>
+                                    ICU Beds:
+                                </strong>
+                                ${hospital.icu ?? "N/A"}
+                            </p>
+
+                            <p>
+                                <strong>
+                                    Trauma Center:
+                                </strong>
+                                ${
+                                    hospital.trauma
+                                    ? "Yes"
+                                    : "No"
+                                }
+                            </p>
+
+                        </div>
+
+                    `);
+
+
+                    hospitalMarkers.push(
+                        marker
+                    );
+
+                }
+            );
+
+
+            select.onchange =
+                function() {
+
+                    const id =
+                        Number(
+                            this.value
+                        );
+
+                    const hospital =
+                        data.hospitals.find(
+                            h =>
+                                Number(h.id) === id
+                        );
+
+                    if (!hospital) {
+                        return;
+                    }
+
+
+                    document.getElementById(
+                        "hospitalInfo"
+                    ).innerHTML = `
+
+                        <strong>
+                            ${hospital.name}
+                        </strong>
+
+                        <br><br>
+
+                        🛏️ ICU Beds:
+                        ${hospital.icu ?? "N/A"}
+
+                        <br>
+
+                        🚑 Trauma Center:
+                        ${
+                            hospital.trauma
+                            ? "Available"
+                            : "Not Available"
+                        }
+
+                    `;
+
+                };
+
+
+            console.log(
+                "✅ Hospitals loaded"
+            );
+
+        }
+
+        catch (error) {
+
+            console.error(
+                "❌ Hospital loading error:",
+                error
+            );
+
+            document.getElementById(
+                "hospitalSelect"
+            ).innerHTML = `
+
+                <option value="">
+                    Unable to load hospitals
+                </option>
+
+            `;
+
+        }
+
+    }
+
+
+    /* =====================================================
+       GET AMBULANCE LOCATION
+    ===================================================== */
+
+    async function getAmbulanceLocation() {
+
+        try {
+
+            const response =
+                await fetch(
+                    API_URL
+                );
+
+
+            if (!response.ok) {
+
+                throw new Error(
+                    "Ambulance API returned " +
+                    response.status
+                );
+
+            }
+
+
+            const data =
+                await response.json();
+
+
+            if (
+                !data.success ||
+                !data.ambulance
+            ) {
+
+                throw new Error(
+                    "Invalid ambulance response"
+                );
+
+            }
+
+
+            const ambulance =
+                data.ambulance;
+
+
+            const lat =
+                Number(ambulance.lat);
+
+            const lng =
+                Number(ambulance.lng);
+
+
+            document.getElementById(
+                "ambulanceId"
+            ).innerText =
+                ambulance.ambulance_id ??
+                "---";
+
+
+            document.getElementById(
+                "speed"
+            ).innerText =
+                Number(
+                    ambulance.speed ?? 0
+                ) +
+                " km/h";
+
+
+            document.getElementById(
+                "latitude"
+            ).innerText =
+                lat.toFixed(5);
+
+
+            document.getElementById(
+                "longitude"
+            ).innerText =
+                lng.toFixed(5);
+
+
+            const emergencyElement =
+                document.getElementById(
+                    "emergency"
+                );
+
+
+            if (ambulance.emergency) {
+
+                emergencyElement.innerText =
+                    "🚨 EMERGENCY";
+
+            }
+
+            else {
+
+                emergencyElement.innerText =
+                    "🟢 NORMAL";
+
+            }
+
+
+            /* ==============================
+               BACKEND CONNECTED
+            ============================== */
+
+            const status =
+                document.getElementById(
+                    "backendStatus"
+                );
+
+
+            status.innerText =
+                "🟢 Backend Connected";
+
+
+            status.classList.remove(
+                "disconnected"
+            );
+
+
+            status.classList.add(
+                "connected"
+            );
+
+
+            /* ==============================
+               AMBULANCE MARKER
+            ============================== */
+
+            const position = [
+                lat,
+                lng
+            ];
+
+
+            if (!ambulanceMarker) {
+
+                ambulanceMarker =
+                    L.marker(
+                        position,
+                        {
+                            icon:
+                                ambulanceIcon
+                        }
+                    )
+                    .addTo(map);
+
+
+                ambulanceMarker.bindPopup(
+                    `
+                    <b>🚑 ResQNet Ambulance</b>
+                    <br><br>
+                    ID:
+                    ${ambulance.ambulance_id ?? "---"}
+                    `
+                );
+
+            }
+
+            else {
+
+                ambulanceMarker.setLatLng(
+                    position
+                );
+
+            }
+
+        }
+
+        catch (error) {
+
+            console.error(
+                "❌ Ambulance API error:",
+                error
+            );
+
+
+            const status =
+                document.getElementById(
+                    "backendStatus"
+                );
+
+
+            status.innerText =
+                "🔴 Backend Disconnected";
+
+
+            status.classList.remove(
+                "connected"
+            );
+
+
+            status.classList.add(
+                "disconnected"
+            );
+
+        }
+
+    }
+
+
+    /* =====================================================
+       LOAD LIVE TRAFFIC
+    ===================================================== */
+
+    async function loadTraffic() {
+
+        try {
+
+            const response =
+                await fetch(
+                    TRAFFIC_API
+                );
+
+
+            if (!response.ok) {
+
+                throw new Error(
+                    "Traffic API returned " +
+                    response.status
+                );
+
+            }
+
+
+            const data =
+                await response.json();
+
+
+            console.log(
+                "🚦 Live traffic:",
+                data
+            );
+
+
+            if (!data.traffic) {
+                return;
+            }
+
+
+            Object.values(
+                data.traffic
+            ).forEach(
+                road => {
+
+
+                    const lat =
+                        Number(road.lat);
+
+                    const lng =
+                        Number(road.lng);
+
+
+                    if (
+                        Number.isNaN(lat) ||
+                        Number.isNaN(lng)
+                    ) {
+
+                        return;
+
+                    }
+
+
+                    const position = [
+                        lat,
+                        lng
+                    ];
+
+
+                    let color =
+                        "green";
+
+
+                    if (
+                        road.traffic_level ===
+                        "MEDIUM"
+                    ) {
+
+                        color =
+                            "yellow";
+
+                    }
+
+                    else if (
+                        road.traffic_level ===
+                        "HIGH"
+                    ) {
+
+                        color =
+                            "orange";
+
+                    }
+
+                    else if (
+                        road.traffic_level ===
+                        "CRITICAL"
+                    ) {
+
+                        color =
+                            "red";
+
+                    }
+
+
+                    const trafficIcon =
+                        L.divIcon({
+
+                            className: "",
+
+                            html: `
+
+                                <div
+                                    style="
+                                        width:22px;
+                                        height:22px;
+                                        background:${color};
+                                        border-radius:50%;
+                                        border:3px solid white;
+                                        box-shadow:
+                                            0 0 8px ${color};
+                                    "
+                                ></div>
+
+                            `,
+
+                            iconSize:
+                                [22, 22],
+
+                            iconAnchor:
+                                [11, 11]
+
+                        });
+
+
+                    const popup = `
+
+                        <b>
+                            🚦 ${road.name ?? "Road"}
+                        </b>
+
+                        <br><br>
+
+                        Traffic:
+                        <strong>
+                            ${
+                                road.traffic_level ??
+                                "UNKNOWN"
+                            }
+                        </strong>
+
+                        <br>
+
+                        Speed:
+                        ${
+                            road.speed ??
+                            "N/A"
+                        }
+                        km/h
+
+                    `;
+
+
+                    if (
+                        trafficMarkers[
+                            road.road_id
+                        ]
+                    ) {
+
+                        trafficMarkers[
+                            road.road_id
+                        ].setLatLng(
+                            position
+                        );
+
+
+                        trafficMarkers[
+                            road.road_id
+                        ].setIcon(
+                            trafficIcon
+                        );
+
+
+                        trafficMarkers[
+                            road.road_id
+                        ].setPopupContent(
+                            popup
+                        );
+
+                    }
+
+                    else {
+
+                        const marker =
+                            L.marker(
+                                position,
+                                {
+                                    icon:
+                                        trafficIcon
+                                }
+                            )
+                            .addTo(map);
+
+
+                        marker.bindPopup(
+                            popup
+                        );
+
+
+                        trafficMarkers[
+                            road.road_id
+                        ] =
+                            marker;
+
+                    }
+
+                }
+            );
+
+        }
+
+        catch (error) {
+
+            console.error(
+                "❌ Traffic loading error:",
+                error
+            );
+
+        }
+
+    }
+
+
+    /* =====================================================
+       CALCULATE BEST ROUTE
+    ===================================================== */
+
+    async function calculateRoute() {
+
+        try {
+
+            console.log(
+                "🧭 Starting route calculation..."
+            );
+
+
+            setRouteStatus(
+                "⏳ Calculating best route..."
+            );
+
+
+            const ambulanceResponse =
+                await fetch(
+                    API_URL
+                );
+
+
+            if (!ambulanceResponse.ok) {
+
+                throw new Error(
+                    "Unable to get ambulance location"
+                );
+
+            }
+
+
+            const ambulanceData =
+                await ambulanceResponse.json();
+
+
+            if (
+                !ambulanceData.ambulance
+            ) {
+
+                throw new Error(
+                    "Ambulance data unavailable"
+                );
+
+            }
+
+
+            const ambulance =
+                ambulanceData.ambulance;
+
+
+            const hospitalId =
+                Number(
+                    document.getElementById(
+                        "hospitalSelect"
+                    ).value
+                );
+
+
+            if (!hospitalId) {
+
+                alert(
+                    "Please select a hospital first."
+                );
+
+                setRouteStatus(
+                    "⚠️ Please select a hospital"
+                );
+
+                return;
+
+            }
+
+
+            const hospitalResponse =
+                await fetch(
+                    HOSPITAL_API
+                );
+
+
+            if (!hospitalResponse.ok) {
+
+                throw new Error(
+                    "Hospital API failed"
+                );
+
+            }
+
+
+            const hospitalData =
+                await hospitalResponse.json();
+
+
+            const hospital =
+                hospitalData.hospitals.find(
+                    h =>
+                        Number(h.id) ===
+                        hospitalId
+                );
+
+
+            if (!hospital) {
+
+                throw new Error(
+                    "Selected hospital not found"
+                );
+
+            }
+
+
+            const routeResponse =
+                await fetch(
+                    ROUTE_API,
+                    {
+
+                        method:
+                            "POST",
+
+                        headers: {
+                            "Content-Type":
+                                "application/json"
+                        },
+
+                        body:
+                            JSON.stringify({
+
+                                start_lat:
+                                    Number(
+                                        ambulance.lat
+                                    ),
+
+                                start_lng:
+                                    Number(
+                                        ambulance.lng
+                                    ),
+
+                                end_lat:
+                                    Number(
+                                        hospital.lat
+                                    ),
+
+                                end_lng:
+                                    Number(
+                                        hospital.lng
+                                    )
+
+                            })
+
+                    }
+                );
+
+
+            if (!routeResponse.ok) {
+
+                throw new Error(
+                    "Route API returned " +
+                    routeResponse.status
+                );
+
+            }
+
+
+            const routeData =
+                await routeResponse.json();
+
+
+            console.log(
+                "🧭 Route result:",
+                routeData
+            );
+
+
+            if (
+                !routeData.success ||
+                !routeData.geometry
+            ) {
+
+                throw new Error(
+                    routeData.message ||
+                    "Invalid route response"
+                );
+
+            }
+
+
+            /* ==============================
+               REMOVE OLD ROUTE
+            ============================== */
+
+            if (routeLine) {
+
+                map.removeLayer(
+                    routeLine
+                );
+
+            }
+
+
+            /* ==============================
+               ROUTE COORDINATES
+            ============================== */
+
+            const coordinates =
+                routeData
+                    .geometry
+                    .coordinates
+                    .map(
+                        point => [
+                            point[1],
+                            point[0]
+                        ]
+                    );
+
+
+            /* ==============================
+               DRAW ROUTE
+            ============================== */
+
+            routeLine =
+                L.polyline(
+                    coordinates,
+                    {
+
+                        weight: 7,
+
+                        opacity: 0.85
+
+                    }
+                )
+                .addTo(map);
+
+
+            /* ==============================
+               DISTANCE
+            ============================== */
+
+            document.getElementById(
+                "routeDistance"
+            ).innerText =
+                (
+                    Number(
+                        routeData.distance_km
+                    ) || 0
+                ).toFixed(2) +
+                " km";
+
+
+            /* ==============================
+               ETA
+            ============================== */
+
+            document.getElementById(
+                "routeETA"
+            ).innerText =
+                (
+                    Number(
+                        routeData.duration_minutes
+                    ) || 0
+                ).toFixed(2) +
+                " min";
+
+
+            setRouteStatus(
+                "🟢 Best route calculated successfully"
+            );
+
+
+            map.fitBounds(
+                routeLine.getBounds(),
+                {
+                    padding: [
+                        30,
+                        30
+                    ]
+                }
+            );
+
+
+            console.log(
+                "✅ Route successfully displayed!"
+            );
+
+        }
+
+        catch (error) {
+
+            console.error(
+                "❌ Route error:",
+                error
+            );
+
+
+            setRouteStatus(
+                "🔴 Route calculation failed"
+            );
+
+
+            alert(
+                "Route calculation failed.\n\n" +
+                error.message
+            );
+
+        }
+
+    }
+
+
+    /* =====================================================
+       TRAFFIC-AWARE REROUTING
+    ===================================================== */
+
+    async function checkTrafficAndReroute() {
+
+        try {
+
+            console.log(
+                "🧠 Checking traffic..."
+            );
+
+
+            const response =
+                await fetch(
+                    TRAFFIC_API
+                );
+
+
+            const data =
+                await response.json();
+
+
+            let severeTraffic =
+                false;
+
+
+            if (data.traffic) {
+
+                Object.values(
+                    data.traffic
+                ).forEach(
+                    road => {
+
+                        if (
+                            road.traffic_level ===
+                                "HIGH" ||
+
+                            road.traffic_level ===
+                                "CRITICAL"
+                        ) {
+
+                            severeTraffic =
+                                true;
+
+                        }
+
+                    }
+                );
+
+            }
+
+
+            if (!severeTraffic) {
+
+                alert(
+                    "✅ No severe traffic detected."
+                );
+
+                return;
+
+            }
+
+
+            alert(
+                "⚠️ Heavy traffic detected!\n\n" +
+                "🧠 ResQNet is calculating an alternative route."
+            );
+
+
+            await calculateRoute();
+
+        }
+
+        catch (error) {
+
+            console.error(
+                "❌ Rerouting error:",
+                error
+            );
+
+            alert(
+                "Unable to check traffic."
+            );
+
+        }
+
+    }
+
+
+    /* =====================================================
+       EMERGENCY MODE
+    ===================================================== */
+
+    async function toggleEmergency() {
+
+        emergencyActive =
+            !emergencyActive;
+
+
+        const button =
+            document.getElementById(
+                "emergencyButton"
+            );
+
+
+        const indicator =
+            document.getElementById(
+                "emergencyIndicator"
+            );
+
+
+        const emergencyText =
+            document.getElementById(
+                "emergency"
+            );
+
+
+        if (emergencyActive) {
+
+            button.innerText =
+                "🛑 DEACTIVATE EMERGENCY MODE";
+
+
+            button.classList.add(
+                "emergency-active"
+            );
+
+
+            indicator.innerText =
+                "🚨 Emergency Mode: ACTIVE";
+
+
+            indicator.style.background =
+                "#7f1d1d";
+
+
+            emergencyText.innerText =
+                "🚨 EMERGENCY";
+
+
+            console.log(
+                "🚨 Emergency Mode Activated"
+            );
+
+        }
+
+        else {
+
+            button.innerText =
+                "🚨 ACTIVATE EMERGENCY MODE";
+
+
+            button.classList.remove(
+                "emergency-active"
+            );
+
+
+            indicator.innerText =
+                "🟢 Emergency Mode: OFF";
+
+
+            indicator.style.background =
+                "#0f172a";
+
+
+            emergencyText.innerText =
+                "🟢 NORMAL";
+
+
+            console.log(
+                "🟢 Emergency Mode Deactivated"
+            );
+
+        }
+
+
+        /*
+         * If your backend has an emergency API,
+         * this request will update it.
+         *
+         * If the endpoint does not exist,
+         * the dashboard will still work.
+         */
+
+        try {
+
+            await fetch(
+                EMERGENCY_API,
+                {
+
+                    method:
+                        "POST",
+
+                    headers: {
+                        "Content-Type":
+                            "application/json"
+                    },
+
+                    body:
+                        JSON.stringify({
+
+                            emergency:
+                                emergencyActive
+
+                        })
+
+                }
+            );
+
+        }
+
+        catch (error) {
+
+            console.log(
+                "Emergency backend endpoint unavailable."
+            );
+
+        }
+
+    }
+
+
+    /* =====================================================
+       AI ASSISTANT
+    ===================================================== */
+
+    function addAIMessage(
+        message,
+        isUser = false
+    ) {
+
+        const chat =
+            document.getElementById(
+                "aiChat"
+            );
+
+
+        const div =
+            document.createElement(
+                "div"
+            );
+
+
+        div.className =
+            isUser
+            ? "message user-message"
+            : "message ai-message";
+
+
+        div.innerHTML =
+            message;
+
+
+        chat.appendChild(
+            div
+        );
+
+
+        chat.scrollTop =
+            chat.scrollHeight;
+
+    }
+
+
+    /* =====================================================
+       AI RESPONSE
+    ===================================================== */
+
+    async function sendAIMessage() {
+
+        const input =
+            document.getElementById(
+                "aiInput"
+            );
+
+
+        const question =
+            input.value.trim();
+
+
+        if (!question) {
+            return;
+        }
+
+
+        addAIMessage(
+            question,
+            true
+        );
+
+
+        input.value = "";
+
+
+        /*
+         * Try backend AI first.
+         */
+
+        try {
+
+            const response =
+                await fetch(
+                    AI_API,
+                    {
+
+                        method:
+                            "POST",
+
+                        headers: {
+                            "Content-Type":
+                                "application/json"
+                        },
+
+                        body:
+                            JSON.stringify({
+
+                                message:
+                                    question
+
+                            })
+
+                    }
+                );
+
+
+            if (response.ok) {
+
+                const data =
+                    await response.json();
+
+
+                if (data.response) {
+
+                    addAIMessage(
+                        "🤖 " +
+                        data.response
+                    );
+
+                    return;
+
+                }
+
+                if (data.message) {
+
+                    addAIMessage(
+                        "🤖 " +
+                        data.message
+                    );
+
+                    return;
+
+                }
+
+            }
+
+        }
+
+        catch (error) {
+
+            console.log(
+                "AI backend unavailable. Using local emergency assistant."
+            );
+
+        }
+
+
+        /*
+         * Local fallback AI.
+         */
+
+        const answer =
+            await generateLocalAIResponse(
+                question
+            );
+
+
+        addAIMessage(
+            answer
+        );
+
+    }
+
+
+    /* =====================================================
+       LOCAL AI RESPONSE
+    ===================================================== */
+
+    async function generateLocalAIResponse(
+        question
+    ) {
+
+        const q =
+            question.toLowerCase();
+
+
+        /*
+         * Get current dashboard information.
+         */
+
+        let ambulanceText =
+            "Ambulance information unavailable.";
+
+
+        const ambulanceId =
+            document.getElementById(
+                "ambulanceId"
+            ).innerText;
+
+
+        const speed =
+            document.getElementById(
+                "speed"
+            ).innerText;
+
+
+        const emergency =
+            document.getElementById(
+                "emergency"
+            ).innerText;
+
+
+        if (
+            ambulanceId !== "---"
+        ) {
+
+            ambulanceText =
+                `
+                Ambulance ${ambulanceId}
+                is currently travelling at
+                ${speed}.
+                Status: ${emergency}.
+                `;
+
+        }
+
+
+        /*
+         * Traffic question.
+         */
+
+        if (
+            q.includes("traffic") ||
+            q.includes("congestion")
+        ) {
+
+            try {
+
+                const response =
+                    await fetch(
+                        TRAFFIC_API
+                    );
+
+
+                const data =
+                    await response.json();
+
+
+                let severe = [];
+
+
+                if (data.traffic) {
+
+                    Object.values(
+                        data.traffic
+                    ).forEach(
+                        road => {
+
+                            if (
+                                road.traffic_level ===
+                                    "HIGH" ||
+
+                                road.traffic_level ===
+                                    "CRITICAL"
+                            ) {
+
+                                severe.push(
+                                    road.name
+                                );
+
+                            }
+
+                        }
+                    );
+
+                }
+
+
+                if (severe.length > 0) {
+
+                    return `
+                        🚦 <strong>Traffic Alert</strong><br><br>
+
+                        Heavy congestion has been
+                        detected on:
+                        <br><br>
+
+                        ${severe.join("<br>")}
+                        <br><br>
+
+                        🧠 Recommendation:
+                        Consider checking an alternative
+                        route before continuing.
+                    `;
+
+                }
+
+
+                return `
+                    🚦 <strong>Traffic Status</strong><br><br>
+
+                    No HIGH or CRITICAL traffic
+                    is currently detected.
+                    <br><br>
+
+                    🟢 Current route conditions
+                    appear acceptable.
+                `;
+
+            }
+
+            catch (error) {
+
+                return `
+                    🚦 Traffic data is currently
+                    unavailable.
+                `;
+
+            }
+
+        }
+
+
+        /*
+         * Ambulance question.
+         */
+
+        if (
+            q.includes("ambulance") ||
+            q.includes("status") ||
+            q.includes("location")
+        ) {
+
+            return `
+                🚑 <strong>Ambulance Status</strong><br><br>
+
+                ${ambulanceText}
+                <br><br>
+
+                📍 Location:
+                ${document.getElementById("latitude").innerText},
+                ${document.getElementById("longitude").innerText}
+            `;
+
+        }
+
+
+        /*
+         * Hospital question.
+         */
+
+        if (
+            q.includes("hospital")
+        ) {
+
+            const select =
+                document.getElementById(
+                    "hospitalSelect"
+                );
+
+
+            const hospital =
+                select.options[
+                    select.selectedIndex
+                ];
+
+
+            return `
+                🏥 <strong>Hospital Recommendation</strong><br><br>
+
+                Currently selected:
+                <strong>
+                    ${
+                        hospital
+                        ? hospital.text
+                        : "No hospital"
+                    }
+                </strong>
+                <br><br>
+
+                ResQNet should consider
+                hospital capacity, trauma-center
+                availability and route conditions
+                before final selection.
+            `;
+
+        }
+
+
+        /*
+         * Route question.
+         */
+
+        if (
+            q.includes("route") ||
+            q.includes("reroute") ||
+            q.includes("best way")
+        ) {
+
+            return `
+                🧭 <strong>Route Recommendation</strong><br><br>
+
+                ResQNet can calculate the route
+                from the current ambulance position
+                to the selected hospital.
+                <br><br>
+
+                If HIGH or CRITICAL traffic is
+                detected, use:
+                <br><br>
+
+                🔄 <strong>
+                Check Traffic & Reroute
+                </strong>
+            `;
+
+        }
+
+
+        /*
+         * Emergency question.
+         */
+
+        if (
+            q.includes("emergency") ||
+            q.includes("accident")
+        ) {
+
+            return `
+                🚨 <strong>Emergency Response</strong><br><br>
+
+                Current ambulance status:
+                ${emergency}
+                <br><br>
+
+                If an emergency has occurred,
+                activate Emergency Mode so the
+                ResQNet system can prioritize
+                emergency response actions.
+            `;
+
+        }
+
+
+        /*
+         * Default response.
+         */
+
+        return `
+            🤖 <strong>ResQNet AI Assistant</strong><br><br>
+
+            I can help you with:
+            <br><br>
+
+            🚑 Ambulance status<br>
+            🚦 Traffic conditions<br>
+            🏥 Hospital selection<br>
+            🧭 Route optimization<br>
+            🚨 Emergency response
+            <br><br>
+
+            Try asking:
+            <br>
+            "Is there heavy traffic?"
+        `;
+
+    }
+
+
+    /* =====================================================
+       AI SUGGESTION
+    ===================================================== */
+
+    function askSuggestion(
+        question
+    ) {
+
+        document.getElementById(
+            "aiInput"
+        ).value =
+            question;
+
+
+        sendAIMessage();
+
+    }
+
+
+    /* =====================================================
+       ENTER KEY FOR AI
+    ===================================================== */
+
+    function handleAIKey(
+        event
+    ) {
+
+        if (
+            event.key ===
+            "Enter"
+        ) {
+
+            sendAIMessage();
+
+        }
+
+    }
+
+
+    /* =====================================================
+       APPLICATION START
+    ===================================================== */
+
+    async function startApplication() {
+
+        console.log(
+            "🚑 ResQNet Dashboard Starting..."
+        );
+
+
+        await loadHospitals();
+
+
+        await getAmbulanceLocation();
+
+
+        await loadTraffic();
+
+
+        console.log(
+            "✅ ResQNet Dashboard Ready"
+        );
+
+    }
+
+
+    /* =====================================================
+       AUTOMATIC UPDATES
+    ===================================================== */
+
+    startApplication();
+
+
+    setInterval(
+        getAmbulanceLocation,
+        2000
+    );
+
+
+    setInterval(
+        loadTraffic,
+        5000
+    );
+
+
+</script>
+
+
+</body>
+
+</html>

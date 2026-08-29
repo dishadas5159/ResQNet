@@ -1,0 +1,61 @@
+.route-panel {
+    background: #1e293b;
+    padding: 20px;
+    border-radius: 15px;
+    margin-bottom: 20px;
+}
+
+.route-panel h2 {
+    margin-top: 0;
+}
+
+.route-panel label {
+    display: block;
+    margin-bottom: 8px;
+    color: #cbd5e1;
+}
+
+.route-panel select {
+    width: 100%;
+    padding: 12px;
+    border-radius: 8px;
+    border: none;
+    margin-bottom: 12px;
+    font-size: 16px;
+}
+
+.route-panel button {
+    width: 100%;
+    padding: 13px;
+    border: none;
+    border-radius: 8px;
+    background: #22c55e;
+    color: white;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.route-panel button:hover {
+    opacity: 0.9;
+}
+
+.route-info {
+    display: flex;
+    gap: 30px;
+    margin-top: 15px;
+}
+
+.route-info div {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.route-info strong {
+    color: #94a3b8;
+}
+
+.route-info span {
+    font-size: 20px;
+}
